@@ -1138,6 +1138,8 @@ void init_asm(PlatformTarget *target)
 			error_exit("AVR asm support not yet available.");
 		case ARCH_TYPE_XTENSA:
 			error_exit("Xtensa asm support not yet available.");
+		case ARCH_TYPE_HEXAGON:
+			error_exit("Hexagon inline asm support not yet available.");
 		case ARCH_TYPE_UNKNOWN:
 			error_exit("Unknown arch does not support asm.");
 			UNREACHABLE_VOID

@@ -1506,6 +1506,7 @@ static int jump_buffer_size(void)
 			// Godbolt 68 => 17 with 32 bit pointers
 			return 17;
 		case ELF_AVR:
+		case ELF_HEXAGON:
 			// Extracted from avr-libc
 			return 12;
 		case ELF_RISCV64:

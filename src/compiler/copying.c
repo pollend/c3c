@@ -897,6 +897,7 @@ static ResolvedAttrData *copy_attrs_resolved(CopyStruct *c, ResolvedAttrData *da
 			.deprecated = data->deprecated,
 			.links = new_links,
 			.section = data->section,
+			.hvx = data->hvx,
 			.wasm_module = data->wasm_module,
 			.overload = data->overload,
 			.source = copy_attributes(c, data->source),

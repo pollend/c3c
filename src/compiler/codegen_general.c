@@ -127,6 +127,7 @@ static bool type_is_homogenous_base_type(Type *type)
 		case ABI_RISCV:
 		case ABI_AVR:
 		case ABI_XTENSA:
+		case ABI_HEXAGON:
 			return false;
 	}
 	UNREACHABLE
@@ -154,6 +155,7 @@ static bool type_homogenous_aggregate_small_enough(Type *type, int members)
 		case ABI_RISCV:
 		case ABI_AVR:
 		case ABI_XTENSA:
+		case ABI_HEXAGON:
 			return false;
 	}
 	UNREACHABLE

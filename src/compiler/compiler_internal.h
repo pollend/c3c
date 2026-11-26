@@ -403,6 +403,7 @@ typedef struct
 	const char *deprecated;
 	const char **links;
 	const char *section;
+	bool hvx;
 	const char *wasm_module;
 	SourceLocId overload;
 	Attr **source;

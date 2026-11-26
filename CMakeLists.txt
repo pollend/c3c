@@ -598,6 +598,12 @@ if(C3_AVR_DISABLE)
 	target_compile_definitions(c3c PRIVATE AVR_DISABLE)
 endif()
 
+# LLVM distributions may omit the Hexagon backend.
+if(C3_WITH_LLVM AND NOT "Hexagon" IN_LIST LLVM_TARGETS_TO_BUILD)
+    message(STATUS "Hexagon support is disabled (LLVM was built without Hexagon)")
+    target_compile_definitions(c3c PRIVATE HEXAGON_DISABLE)
+endif()
+
 if(EMSCRIPTEN)
 	target_compile_definitions(c3c PRIVATE ARM_DISABLE AARCH64_DISABLE RISCV_DISABLE X86_DISABLE)
 endif()

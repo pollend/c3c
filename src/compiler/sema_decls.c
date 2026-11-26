@@ -3429,6 +3429,7 @@ static bool sema_analyse_attribute(SemaContext *context, ResolvedAttrData *attr_
 			[ATTRIBUTE_SAFEMACRO] = ATTR_MACRO,
 			[ATTRIBUTE_SAFEINFER] = ATTR_GLOBAL | LOCAL_VARIABLE_TYPES,
 			[ATTRIBUTE_SECTION] = ATTR_FUNC | ATTR_CONST | ATTR_GLOBAL | ATTR_LOCAL_STATIC,
+			[ATTRIBUTE_HVX] = ATTR_FUNC,
 			[ATTRIBUTE_SIMD] = (AttributeDomain)0,
 			[ATTRIBUTE_TAG] = ATTR_BITSTRUCT_MEMBER | ATTR_MEMBER | USER_DEFINED_TYPES | CALLABLE_TYPE | LOCAL_VARIABLE_TYPES | ATTR_GLOBAL | ATTR_PARAM,
 			[ATTRIBUTE_TEST] = ATTR_FUNC,
@@ -3729,6 +3730,25 @@ static bool sema_analyse_attribute(SemaContext *context, ResolvedAttrData *attr_
 			break;
 		case ATTRIBUTE_SIMD:
 			RETURN_SEMA_ERROR(attr, "'@simd' is only allowed on typedef types.");
+		case ATTRIBUTE_HVX:
+			if (expr) RETURN_SEMA_ERROR(attr, "'@hvx' takes no arguments.");
+			if (attr_data->hvx) RETURN_SEMA_ERROR(attr, "Duplicate '@hvx' attribute.");
+			if (compiler.platform.arch != ARCH_TYPE_HEXAGON)
+			{
+				RETURN_SEMA_ERROR(attr, "'@hvx' requires a Hexagon target; host RPC code generation is not available.");
+			}
+			if (attr_data->section)
+			{
+				RETURN_SEMA_ERROR(attr, "'@hvx' cannot be combined with '@section'.");
+			}
+			if (decl->func_decl.attr_inline)
+			{
+				RETURN_SEMA_ERROR(attr, "'@hvx' cannot be combined with '@inline'.");
+			}
+			attr_data->section = ".text.c3.hvx";
+			attr_data->hvx = true;
+			decl->func_decl.attr_noinline = true;
+			return true;
 		case ATTRIBUTE_SECTION:
 		case ATTRIBUTE_ASMNAME:
 		case ATTRIBUTE_CNAME:
@@ -3749,6 +3769,7 @@ static bool sema_analyse_attribute(SemaContext *context, ResolvedAttrData *attr_
 			switch (type)
 			{
 				case ATTRIBUTE_SECTION:
+					if (attr_data->hvx) RETURN_SEMA_ERROR(attr, "'@section' cannot be combined with '@hvx'.");
 					if (!sema_check_section(context, attr)) return false;
 					attr_data->section = expr->const_expr.bytes.ptr;
 					break;

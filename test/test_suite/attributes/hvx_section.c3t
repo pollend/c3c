@@ -1,0 +1,8 @@
+// #target: elf-hexagon
+module hvx_section;
+
+fn int kernel(int x) @hvx @export => x + 1;
+
+/* #expect: hvx_section.ll
+section ".text.c3.hvx"
+*/

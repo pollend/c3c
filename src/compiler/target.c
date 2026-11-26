@@ -1179,6 +1179,8 @@ const char *arch_to_linker_arch(ArchType arch)
 			return "xtensa";
 		case ARCH_TYPE_AVR:
 			return "avr";
+		case ARCH_TYPE_HEXAGON:
+			return "hexagon";
 	}
 	UNREACHABLE;
 }
@@ -1217,6 +1219,7 @@ static char *arch_to_target_triple(ArchOsTarget target, LinuxLibc linux_libc)
 		case ELF_RISCV64: return "riscv64-unknown-elf";
 		case ELF_XTENSA: return "xtensa-unknown-elf";
 		case ELF_AVR: return "avr-unknown-unknown";
+		case ELF_HEXAGON: return "hexagon-unknown-elf";
 		case WASM32: return "wasm32-unknown-unknown";
 		case WASM64: return "wasm64-unknown-unknown";
 		case EMSCRIPTEN_WASM32: return "wasm32-unknown-emscripten";
@@ -1229,6 +1232,7 @@ static bool arch_is_supported(ArchType arch)
 {
 	switch (arch)
 	{
+		case ARCH_TYPE_HEXAGON:
 		case ARCH_TYPE_WASM32:
 		case ARCH_TYPE_WASM64:
 		case ARCH_TYPE_X86_64:
@@ -1470,6 +1474,8 @@ static int arch_pointer_bit_width(OsType os, ArchType arch)
 		case ARCH_TYPE_WASM32:
 		case ARCH_TYPE_XTENSA:
 			return 32;
+		case ARCH_TYPE_HEXAGON:
+			return 32;
 		case ARCH_TYPE_AVR:
 			return 16;
 		case ARCH_TYPE_WASM64:
@@ -1504,6 +1510,8 @@ static int arch_int_register_bit_width(OsType os, ArchType arch)
 		case ARCH_TYPE_X86:
 		case ARCH_TYPE_WASM32:
 		case ARCH_TYPE_XTENSA:
+			return 32;
+		case ARCH_TYPE_HEXAGON:
 			return 32;
 		case ARCH_TYPE_AVR:
 			return 16;
@@ -1709,6 +1717,7 @@ static AlignData os_target_alignment_of_int(OsType os, ArchType arch, uint32_t b
 		case ARCH_TYPE_RISCV32:
 		case ARCH_TYPE_AVR:
 		case ARCH_TYPE_XTENSA:
+		case ARCH_TYPE_HEXAGON:
 			return (AlignData) { MIN(64u, bits), MIN(64u, bits) };
 		case ARCH_TYPE_X86_64:
 		case ARCH_TYPE_RISCV64:
@@ -1752,6 +1761,7 @@ static int arch_big_endian(ArchType arch)
 		case ARCH_TYPE_WASM64:
 		case ARCH_TYPE_AVR:
 		case ARCH_TYPE_XTENSA:
+		case ARCH_TYPE_HEXAGON:
 			return false;
 		case ARCH_TYPE_ARMB:
 		case ARCH_TYPE_THUMBEB:
@@ -1792,6 +1802,7 @@ static AlignData os_target_alignment_of_float(OsType os, ArchType arch, uint32_t
 		case ARCH_TYPE_WASM64:
 		case ARCH_TYPE_AVR:
 		case ARCH_TYPE_XTENSA:
+		case ARCH_TYPE_HEXAGON:
 			return (AlignData) { bits , bits };
 		case ARCH_TYPE_ARM:
 		case ARCH_TYPE_THUMB:
@@ -1994,6 +2005,9 @@ void *llvm_target_machine_create(void)
 #endif
 #ifndef AVR_DISABLE
 		INITIALIZE_TARGET(AVR);
+#endif
+#ifndef HEXAGON_DISABLE
+		INITIALIZE_TARGET(Hexagon);
 #endif
 #ifndef ARM_DISABLE
 		INITIALIZE_TARGET(ARM);
@@ -2235,6 +2249,12 @@ void target_setup(BuildTarget *build_target)
 		error_exit("Xtensa support is not available with this LLVM version.");
 	}
 #endif
+#if LLVM_AVAILABLE && defined(HEXAGON_DISABLE)
+	if (build_target->arch_os_target == ELF_HEXAGON)
+	{
+		error_exit("Hexagon support is not available in this LLVM build.");
+	}
+#endif
 
 	compiler.platform.target_triple = arch_to_target_triple(build_target->arch_os_target, build_target->linuxpaths.libc);
 	ASSERT(compiler.platform.target_triple);
@@ -2278,6 +2298,11 @@ void target_setup(BuildTarget *build_target)
 
 	StringSlice target_triple_string = slice_from_string(compiler.platform.target_triple);
 	compiler.platform.arch = arch_from_llvm_string(slice_next_token(&target_triple_string, '-'));
+	if (compiler.platform.arch == ARCH_TYPE_HEXAGON)
+	{
+		compiler.platform.cpu = "hexagonv68";
+		compiler.platform.features = "+hvx";
+	}
 	if (!arch_is_supported(compiler.platform.arch))
 	{
 		OUTF("WARNING! This architecture is unsupported.\n");
@@ -2348,6 +2373,9 @@ void target_setup(BuildTarget *build_target)
 			break;
 		case ARCH_TYPE_XTENSA:
 			compiler.platform.abi = ABI_XTENSA;
+			break;
+		case ARCH_TYPE_HEXAGON:
+			compiler.platform.abi = ABI_HEXAGON;
 			break;
 		case ARCH_TYPE_AVR:
 			compiler.platform.abi = ABI_AVR;
